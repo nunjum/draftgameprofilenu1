@@ -46,7 +46,7 @@ button{font:inherit;cursor:pointer}
 <header class="band hero"><div class="wrap">
   <div class="top"><b>RISK: High Tech</b><a class="back" href="index.html">Back to the game</a></div>
   <h1>Six characters. One roll of the die.</h1>
-  <p>At the start of every game, each player rolls a die, and the face decides who they play. Study the deck so you're ready for any of them. Goals and redlines are blurred here, just like at the table. Click to declassify.</p>
+  <p>At the start of every game, each player rolls a die, and the face decides who they play on the Supply Chain board. Study the deck so you're ready for any of them. Goals and redlines are blurred here, just like in the game. Click to declassify.</p>
   <nav class="fan" id="fan" aria-label="Jump to a character"></nav>
 </div></header>
 
@@ -96,7 +96,7 @@ button{font:inherit;cursor:pointer}
 </style>
 <section class="band var"><div class="wrap">
   <h2>Variant deck: other NGOs</h2>
-  <p>Want a different watchdog in Lumen Watch's seat? These five are ready to be added to the deck (planned for version 2). All are fictional, each based on a real type of organisation.</p>
+  <p>Want a different watchdog in Lumen Watch's seat? These five are ready to be added to the deck (planned for a later version). All are fictional, each based on a real type of organisation.</p>
   <div class="vg" id="variants"></div>
 </div></section>
 <footer class="band foot"><div class="wrap">All characters are fictional. Real-world equivalents are named only to show the type of organisation. <a href="index.html">Back to the game</a></div></footer>
@@ -138,9 +138,8 @@ document.getElementById('profiles').innerHTML=ACTORS.map(a=>`
    <div class="face">${die(a.die)} Roll a ${a.die}</div>
    <h2>${esc(a.name)}</h2><div class="kind">${esc(a.kind)}</div><q>${esc(a.tagline)}</q>
    <div>${meter('Capital',a.start.cap,30)}${meter('Influence',a.start.inf,30)}${meter('Reputation',a.start.rep,30)}</div>
-   <div class="meter">Income: +${a.income} Capital a round</div>
-   <h4>Exposure to shocks</h4>
-   <div>${Object.entries(a.exposure).map(([k,v])=>meter(k[0].toUpperCase()+k.slice(1),Math.round(v*100)+'%',1).replace(/width:[^%]*%/,`width:${v*100}%`)).join('')}</div>
+   <div class="meter">Income: +${a.income+4} Capital each lap</div>
+   
   </div>
   <div class="main">
    <div class="full"><h3>Backstory</h3><p>${esc(a.story)}</p></div>
@@ -153,7 +152,7 @@ document.getElementById('profiles').innerHTML=ACTORS.map(a=>`
    <div class="full"><h3>Ultimate goal: one is dealt to you secretly</h3>
     <div style="display:grid;gap:8px">${a.objectives.map((o,k)=>`<div class="sec hid"><div class="t"><b>${k?'B':'A'}.</b> ${esc(o.text)}<br><small>${esc(o.tip)}</small></div><button type="button">Declassify goal ${k?'B':'A'}</button></div>`).join('')}</div></div>
    <div><h3>Redline</h3><div class="sec rl hid"><div class="t">${esc(a.redline.text)}<br><small>Breaking it costs −4 Reputation and −2 Influence, and the table is told.</small></div><button type="button">Reveal the redline</button></div></div>
-   <div><h3>Power card</h3><span class="pwr" style="background:${DEALS[a.power].color}">${esc(DEALS[a.power].name)}</span><p style="margin-top:6px;font-size:14px">${esc(DEALS[a.power].short)}. It's raised in your hand during negotiation.</p></div>
+   <div><h3>Board ability: ${esc(a.ability.name)}</h3><p>${esc(a.ability.text)}</p>${a.home.length?`<p style="margin-top:6px;font-size:14px"><b>Home turf:</b> ${a.home.map(k=>`<span class="pwr" style="background:${SETS[k].color};padding:3px 8px;font-size:12px;margin:2px 4px 2px 0;display:inline-block">${esc(SETS[k].name)}</span>`).join('')}</p>`:''}</div>
    <div class="full script"><h3>Negotiation script</h3>
     <p><small>Opening</small>“${esc(a.script[0])}”</p><p><small>Fallback</small>“${esc(a.script[1])}”</p><p><small>Walk away</small>“${esc(a.script[2])}”</p></div>
   </div>
