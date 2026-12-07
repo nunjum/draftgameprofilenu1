@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RISK: High Tech</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a serious strategy game night. Warm wood, green felt, sharp cards.
+   IDEA: a card table with the world map printed on the felt.
+   PICTURE: the table itself: seats, event card, deck, and your hand fanned at the bottom.
+   COLOUR and TYPE: dark walnut, felt green, cream cards, red card backs, one yellow accent. Inter 400–900.
+   LAYOUT: fixed 1280×800 stage scaled to fit the screen; private moments in full-size overlays. */
+:root{--wood:#160f09;--felt:#1d4a3d;--cream:#f4ead8;--ink:#2a1d12;--dim:#c9b99c;--red:#c0392b;--yel:#ffd84d;--blue:#5b9bd5}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 40%,#3b2a1c,#0e0905 80%);color:var(--cream);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:absolute;width:1280px;height:800px;transform-origin:0 0;overflow:clip}
+.ttl{position:absolute;left:28px;top:20px;font-size:28px;font-weight:900;line-height:1.1}
+.ttl small{display:block;font-size:14px;font-weight:500;color:var(--dim);margin-top:4px}
+.links{position:absolute;left:28px;bottom:22px;display:flex;gap:8px}
+.links a,.links button{background:#ffffff12;border:1px solid #ffffff25;color:var(--cream);border-radius:20px;padding:7px 14px;font-size:13px;text-decoration:none}
+.phases{position:absolute;left:28px;top:96px;display:grid;gap:6px;font-size:13px}
+.phases span{padding:5px 12px;border-radius:20px;background:#ffffff10;color:var(--dim);width:max-content}
+.phases .on{background:var(--yel);color:var(--ink);font-weight:700}
+.log{position:absolute;left:28px;top:470px;width:220px;height:200px;overflow:hidden;font-size:12px;color:var(--dim);border-left:2px solid #ffffff20;padding-left:10px}
+.log div{margin-bottom:6px}.log div:first-child{color:var(--cream)}
+.table{position:absolute;left:150px;top:96px;width:980px;height:500px;border-radius:250px;background:radial-gradient(ellipse at 50% 40%,#215040,#11302a 72%);box-shadow:0 30px 60px #000c,inset 0 0 0 14px #5a3b22,inset 0 0 0 18px #7a5434,inset 0 0 80px #0007}
+svg.map{position:absolute;left:220px;top:150px;width:840px;height:400px;pointer-events:none}
+.dots{fill:#3f7f69;opacity:.75}
+.pulse{animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.35}}
+</style>
+<div id="stage">
+ <div class="ttl">RISK: High Tech<small id="sub">A supply-chain strategy game</small></div>
+ <div class="links"><a href="characters.html">Character profiles</a><button id="rulesBtn">How to play</button></div>
+ <div class="phases" id="phases"></div>
+ <div class="table"></div>
+ <svg class="map" viewBox="0 0 840 400" id="map"></svg>
+ <div id="seats"></div>
+ <div id="center"></div>
+ <div class="log" id="log"></div>
+ <div id="panel"></div>
+ <div id="hand"></div>
+ <div id="overlay"></div>
+</div>
+
+<style>
+.seat{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;transition:filter .2s}
+.plate{background:var(--cream);color:var(--ink);border-radius:10px;padding:8px 12px;box-shadow:0 8px 18px #0009;font-size:12px;min-width:190px;position:relative}
+.plate b{font-size:15px;display:flex;align-items:center;gap:6px}
+.plate b i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.plate .r{display:flex;gap:12px;margin-top:3px;font-weight:700;font-variant-numeric:tabular-nums}
+.plate .r span::before{content:attr(data-k);font-weight:400;color:#8a6d4a;margin-right:3px}
+.plate .low{color:var(--red)}
+.backs{display:flex}.backs i{width:30px;height:42px;border-radius:5px;margin-left:-16px;background:repeating-linear-gradient(45deg,#7a1f1f 0 5px,#8f2a2a 5px 10px);border:2px solid var(--cream);box-shadow:0 3px 6px #0008}
+.backs i:first-child{margin-left:0}
+.seat.target .plate{box-shadow:0 0 0 4px var(--red),0 0 30px #c0392baa}
+.seat.owner .plate{outline:3px solid var(--yel)}
+.seat.pick{cursor:pointer}.seat.pick .plate{box-shadow:0 0 0 3px var(--yel),0 8px 18px #0009}.seat.pick:hover{filter:brightness(1.1)}
+.chip{font-size:11px;font-weight:700;border-radius:20px;padding:2px 9px;background:#0d221b;border:1px solid #c9a86a;color:var(--cream)}
+.float{position:absolute;right:-14px;top:-16px;background:var(--red);color:#fff;font-weight:900;font-size:16px;border-radius:20px;padding:2px 10px;box-shadow:0 4px 10px #0008;animation:pop .5s}
+.float.good{background:#2e8b57}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+</style>
+
+<style>
+.tokens{position:absolute;left:330px;top:262px;display:grid;gap:9px}
+.tok{width:156px;background:#0d221b;border:2px solid #c9a86a;border-radius:30px;padding:6px 14px;font-size:13px;display:flex;justify-content:space-between}
+.tok b{font-variant-numeric:tabular-nums}.tok.lo b{color:#ff8a80}.tok.hi b{color:#8ee6a8}
+.card{position:absolute;left:520px;top:180px;width:236px;height:320px;border-radius:16px;background:#fbf6ec;color:var(--ink);padding:14px;box-shadow:0 0 0 4px var(--red),0 24px 40px #000c;transform:rotate(-3deg);animation:deal .45s ease-out}
+@keyframes deal{from{transform:translate(260px,20px) rotate(12deg);opacity:0}}
+.card .art{height:96px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(180deg,#8ab4d8,#2f5a80)}
+.card .art svg{width:64px;height:64px}
+.card .k{font-size:12px;font-weight:700;color:var(--red);margin-top:10px}
+.card .p{font-size:40px;font-weight:900;color:var(--red);line-height:1}
+.card h3{font-size:19px;line-height:1.15;margin:4px 0 0}
+.card .s{font-size:12px;color:#6b5843;margin-top:6px}
+.card.wild{box-shadow:0 0 0 4px #7a1f1f,0 24px 40px #000c}
+.card.wild .art{background:linear-gradient(180deg,#7a1f1f,#3c0d0d)}
+.card.neg{box-shadow:0 0 0 4px var(--yel),0 24px 40px #000c;transform:rotate(0)}
+.card.neg .art{background:linear-gradient(180deg,#f2d37a,#b8902c)}
+.banner{position:absolute;left:-10px;right:-10px;top:110px;text-align:center;font-size:30px;font-weight:900;color:#fff;padding:6px;transform:rotate(-6deg);box-shadow:0 8px 20px #0009}
+.banner.hit{background:var(--red)}.banner.calm{background:#2e8b57}
+.deck{position:absolute;left:790px;top:212px;width:140px;height:196px;border-radius:12px;background:repeating-linear-gradient(45deg,#7a1f1f,#7a1f1f 8px,#8f2a2a 8px,#8f2a2a 16px);box-shadow:4px 4px 0 #5a1414,8px 8px 0 #4a1010,0 20px 30px #000a;border:3px solid var(--cream)}
+.deck span{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-weight:800;font-size:15px}
+</style>
+
+<style>
+#panel{position:absolute;left:1030px;top:440px;width:232px}
+.pbox{background:#0f1a24f0;border:1px solid #ffffff25;border-radius:14px;padding:12px 14px;box-shadow:0 10px 24px #0009}
+.pbox h4{margin:0 0 6px;font-size:14px}
+.pbox p{margin:0 0 8px;font-size:12px;color:var(--dim)}
+.st{display:grid;grid-template-columns:1fr repeat(3,auto);gap:3px;align-items:center;font-size:12px;margin-bottom:4px}
+.st button{border:1px solid #ffffff30;background:transparent;color:var(--cream);border-radius:12px;padding:3px 7px;font-size:11px}
+.st button.on{background:var(--yel);color:var(--ink);border-color:var(--yel);font-weight:700}
+.go{width:100%;margin-top:8px;border:0;border-radius:24px;padding:10px;background:var(--yel);color:var(--ink);font-weight:800}
+.go.alt{background:#1c3b31;color:var(--cream);border:1px solid #c9a86a}
+.opt{display:block;width:100%;text-align:left;margin-top:6px;border:1px solid #ffffff30;background:#ffffff0d;color:var(--cream);border-radius:10px;padding:7px 9px;font-size:12px}
+.opt small{display:block;color:var(--dim);font-size:11px}
+.opt:hover{border-color:var(--yel)}
+</style>
+
+<style>
+#hand{position:absolute;left:250px;width:780px;bottom:0;height:250px}
+.hlabel{position:absolute;left:50%;transform:translateX(-50%);top:0;font-size:13px;color:var(--dim);background:#000a;padding:4px 6px 4px 14px;border-radius:20px;white-space:nowrap;display:flex;align-items:center;gap:8px;z-index:2}
+.hlabel select{background:#1c3b31;color:var(--cream);border:1px solid #c9a86a;border-radius:14px;padding:3px 8px;font:inherit;font-size:13px}
+.h{position:absolute;bottom:-46px;width:138px;height:196px;border-radius:14px;padding:12px;color:#1a1630;box-shadow:0 10px 24px #000b;border:3px solid var(--cream);transition:transform .2s,box-shadow .2s;text-align:left}
+.h b{display:block;font-size:16px;line-height:1.15;margin-bottom:6px}.h span{font-size:12px}
+.h em{position:absolute;right:8px;top:-12px;font-style:normal;font-weight:800;font-size:11px;background:#2a1d12;color:#ffd84d;border-radius:12px;padding:2px 8px}
+#hand.off .h{filter:saturate(.5) brightness(.75);cursor:default}
+#hand.on .h:hover{transform:translateY(-34px) rotate(0)!important;z-index:3}
+.h.sel{transform:translateY(-60px) rotate(0)!important;box-shadow:0 0 0 4px var(--yel),0 20px 30px #000c;z-index:4}
+</style>
+
+<style>
+#overlay .ov{position:absolute;left:330px;top:120px;width:620px;min-height:440px;background:#0f1a24f5;border:1px solid #c9a86a;border-radius:18px;padding:24px 28px;box-shadow:0 30px 70px #000d;z-index:10}
+.ov h2{margin:0 0 6px;font-size:30px;font-weight:900;line-height:1.05}
+.ov p{color:var(--dim);margin:0 0 12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.seg button{border:1px solid #ffffff30;background:transparent;color:var(--cream);border-radius:20px;padding:6px 14px}
+.seg button.on{background:var(--yel);color:var(--ink);font-weight:700;border-color:var(--yel)}
+.ov input{background:#0b1218;color:var(--cream);border:1px solid #ffffff30;border-radius:8px;padding:8px 10px;font:inherit;width:160px}
+.big{border:0;border-radius:26px;padding:12px 24px;background:var(--yel);color:var(--ink);font-weight:800;font-size:16px}
+.big.ghost{background:transparent;color:var(--cream);border:1px solid #ffffff40}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.lg{display:flex;align-items:center;gap:8px;font-size:12px;background:#ffffff0a;border-radius:10px;padding:6px 8px}
+.lg.taken{opacity:.45}
+.lg b{display:block;font-size:12px}
+.die{width:120px;height:120px;background:#fbf6ec;border-radius:22px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:16px;gap:4px;box-shadow:inset 0 -6px 0 #d9ccb2,0 16px 30px #000b}
+.die i{border-radius:50%;width:72%;aspect-ratio:1;place-self:center}.die i.p{background:var(--ink)}
+.die.sm{width:34px;height:34px;padding:5px;border-radius:8px;gap:1px;box-shadow:inset 0 -2px 0 #d9ccb2}.die.sm i{width:80%}
+.die.tumble{animation:tum .14s linear}
+@keyframes tum{50%{transform:rotate(25deg) scale(.92)}}
+.rollrow{display:flex;gap:28px;align-items:center;margin-top:16px}
+.mini{flex:1;border-radius:14px;padding:12px 14px;background:var(--cream);color:var(--ink);animation:pop .4s}
+.mini b{font-size:20px;display:block;line-height:1.1}.mini small{display:block;color:#6b5843}
+</style>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(6,4,2,.9);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal .box{width:100%;max-width:720px;max-height:92vh;overflow:auto;background:#fbf6ec;color:var(--ink);border-radius:18px;padding:26px 28px;box-shadow:0 30px 70px #000}
+#modal h2{margin:0 0 6px;font-size:30px;font-weight:900;line-height:1.05}
+#modal .eye{font-size:13px;font-weight:700;color:#8a6d4a}
+#modal p{margin:0 0 10px}
+.mbtn{border:0;border-radius:24px;padding:11px 22px;background:var(--ink);color:var(--cream);font-weight:800;min-height:44px}
+.mbtn.y{background:var(--yel);color:var(--ink)}.mbtn.g{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.warn{border:2px solid var(--red);background:#fde8e4;color:#7a1a12;border-radius:10px;padding:10px 12px;margin:10px 0}
+.pf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:14px}
+@media(max-width:640px){.pf{grid-template-columns:1fr}}
+.pf h4{margin:0 0 4px;font-size:13px;color:#8a6d4a}
+.pf p{font-size:14px}
+.goal{border-radius:14px;padding:14px 16px;color:var(--ink)}
+.goal .lab{font-size:12px;font-weight:800}
+.goal .t{font-size:20px;font-weight:900;line-height:1.2;margin-top:4px}
+.redl{border:2px solid var(--red);border-radius:12px;padding:10px 12px;margin-top:10px;background:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chips span{background:#efe4cc;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700}
+.head{display:flex;gap:16px;align-items:center;border-radius:14px;padding:14px;color:var(--ink)}
+.oracle-l{font-size:14px;margin-bottom:8px}
+select.m{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #b9a57f;background:#fff}
+</style>
+<div id="modal"><div class="box" id="mbox"></div></div>
+
+<style>
+#debrief{position:fixed;inset:0;overflow:auto;display:none;z-index:40;background:radial-gradient(ellipse at 50% 0,#215040,#0e2620 60%,#0b1a15)}
+#debrief .w{max-width:1180px;margin:0 auto;padding:40px 24px 60px}
+#debrief h1{font-size:clamp(36px,5vw,56px);font-weight:900;margin:0 0 8px;line-height:1}
+#debrief h2{font-size:26px;font-weight:900;margin:34px 0 12px}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.rc{background:var(--cream);color:var(--ink);border-radius:16px;padding:16px;border-top:8px solid var(--c)}
+.rc .v{font-size:22px;font-weight:900;margin:6px 0}.rc .v.w{color:#1e7a46}.rc .v.l{color:var(--red)}
+.rc .bar{height:8px;background:#e6dcc6;border-radius:4px;overflow:hidden;margin:6px 0}.rc .bar i{display:block;height:100%;background:var(--c)}
+.bs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.bc{background:#0f1a24;border:1px solid #ffffff20;border-left:5px solid var(--red);border-radius:12px;padding:14px}
+.bc.calm{border-left-color:#2e8b57}
+.bc small{color:var(--dim)}.bc h3{margin:4px 0 6px;font-size:17px}.bc p{margin:0;color:#e5dccb;font-size:14px}
+#debrief ol li{margin-bottom:10px;color:#e5dccb;max-width:760px}
+</style>
+<div id="debrief"><div class="w" id="dbw"></div></div>
+
+
+<style id="theme-blueprint">
+/* ===== THEME: Blueprint — navy graph paper, white line drawings, orange accent ===== */
+:root{--bp:#04111f;--bp2:#06172a;--line:#eaf4ff;--sub:#9cc3e6;--acc:#ff7a59;--paper:#f6fbff;--pink:#0d1b2a}
+html,body{background-color:var(--bp);background-image:linear-gradient(#5b9bd517 1px,transparent 1px),linear-gradient(90deg,#5b9bd517 1px,transparent 1px),linear-gradient(#5b9bd509 1px,transparent 1px),linear-gradient(90deg,#5b9bd509 1px,transparent 1px);background-size:80px 80px,80px 80px,16px 16px,16px 16px;color:var(--line)}
+.ttl{color:var(--line)}.ttl small{color:var(--sub)}
+.links a,.links button{background:transparent;border:1px solid #eaf4ff77;color:var(--line)}
+.phases span{background:transparent;border:1px solid #eaf4ff44;color:var(--sub)}
+.phases .on{background:var(--acc);border-color:var(--acc);color:#0d1b2a}
+.log{color:var(--sub);border-left:1px dashed #eaf4ff66}.log div:first-child{color:var(--line)}
+.table{background:#081d35d8;box-shadow:inset 0 0 0 2px #eaf4ffd0,inset 0 0 0 9px var(--bp),inset 0 0 0 10px #eaf4ff55,0 0 0 1px #eaf4ff22}
+.table::before{content:"";position:absolute;left:-1px;right:-1px;top:50%;border-top:1px dashed #eaf4ff22}
+.table::after{content:"DWG RHT-01";position:absolute;left:50%;top:16px;transform:translateX(-50%);font:600 10px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:#eaf4ff66;white-space:nowrap}
+.dots{fill:var(--line);opacity:.42}
+svg.map text{fill:var(--line)}
+.plate{background:var(--bp);color:var(--line);border:1.5px solid var(--line);box-shadow:0 0 0 4px #04111f,0 0 0 5px #eaf4ff33}
+.plate .r span::before{color:var(--sub)}.plate .low{color:#ffab94}
+.backs i,.deck{background:repeating-linear-gradient(45deg,var(--bp) 0 6px,#eaf4ff38 6px 7px);border:1.5px solid var(--line);box-shadow:none}
+.deck{box-shadow:4px 4px 0 var(--bp),5px 5px 0 #eaf4ff88,8px 8px 0 var(--bp),9px 9px 0 #eaf4ff55}
+.deck span{color:var(--line);text-shadow:0 0 6px var(--bp),0 0 6px var(--bp)}
+.seat.target .plate{box-shadow:0 0 0 3px var(--acc),0 0 30px #ff7a5999}
+.seat.owner .plate{outline:2px solid var(--acc);outline-offset:3px}
+.seat.pick .plate{box-shadow:0 0 0 3px var(--acc),0 0 20px #ff7a5966}
+.chip{background:var(--bp);border:1px solid var(--line);color:var(--line)}
+.float{background:var(--acc);color:#0d1b2a}.float.good{background:#3ddc97;color:#0d1b2a}
+.tok{background:#04111fcc;border:1px solid var(--line)}.tok.lo b{color:#ffab94}.tok.hi b{color:#7ef0c0}
+.card{background:var(--paper);box-shadow:0 0 0 3px var(--acc),0 18px 34px #0008}
+.card::before{content:"";position:absolute;inset:6px;border:1px dashed #0d3b6640;border-radius:11px;pointer-events:none}
+.card .art{background:var(--bp);background-image:linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px);background-size:12px 12px}
+.card .k,.card .p{color:#d9472a}.card .s{color:#4a6580}.card h3{color:#0d1b2a}
+.card.wild{box-shadow:0 0 0 3px var(--line),0 0 0 6px var(--acc),0 18px 34px #0008}
+.card.wild .art{background-color:#5a1e14}
+.card.neg{box-shadow:0 0 0 3px #3ddc97,0 18px 34px #0008}.card.neg .art{background-color:#0f5b4a}.card.neg .k{color:#0f7a5c}
+.banner.hit{background:#d9472a}.banner.calm{background:#16936a}
+.pbox{background:#06172af2;border:1.5px solid var(--line);box-shadow:0 0 0 4px #06172a,0 0 0 5px #eaf4ff33}
+.pbox p{color:var(--sub)}
+.st button{border-color:#eaf4ff55;color:var(--line)}
+.st button.on,.go{background:var(--acc);border-color:var(--acc);color:#0d1b2a}
+.go.alt{background:transparent;color:var(--line);border:1.5px solid var(--line)}
+.opt{border-color:#eaf4ff55;background:#ffffff08;color:var(--line)}.opt small{color:var(--sub)}.opt:hover{border-color:var(--acc)}
+.hlabel{background:var(--bp2);border:1px solid #eaf4ff55;color:var(--sub)}
+.hlabel select{background:var(--bp);border-color:var(--line);color:var(--line)}
+.h{background:var(--paper)!important;color:#0d1b2a;border:1.5px solid #0d3b66;border-top:16px solid var(--dc);box-shadow:0 0 0 3px var(--paper),0 0 0 4.5px #eaf4ff99,0 14px 26px #0009}
+.h::after{content:"";position:absolute;right:12px;bottom:58px;width:34px;height:34px;border:1.5px dashed #0d3b6660;border-radius:50%}
+.h em{background:var(--acc);color:#0d1b2a}
+.h.sel{box-shadow:0 0 0 3px var(--paper),0 0 0 7px var(--acc),0 20px 30px #000c}
+#overlay .ov{background:#06172af5;border:1.5px solid var(--line);box-shadow:0 0 0 6px #06172a,0 0 0 7px #eaf4ff44,0 30px 70px #000c}
+.ov p{color:var(--sub)}
+.ov input{background:var(--bp);border-color:#eaf4ff66;color:var(--line)}
+.seg button{border-color:#eaf4ff55;color:var(--line)}
+.seg button.on,.big{background:var(--acc);border-color:var(--acc);color:#0d1b2a}
+.big.ghost{background:transparent;color:var(--line);border:1.5px solid var(--line)}
+.lg{background:#ffffff0c;border:1px solid #eaf4ff22}
+.die{background:var(--paper);box-shadow:inset 0 -6px 0 #c7dbee,0 0 0 2px var(--line),0 16px 30px #0009}
+.die i.p{background:var(--bp)}
+.die.sm{box-shadow:inset 0 -2px 0 #c7dbee}
+.mini{background:var(--paper);color:#0d1b2a}.mini small{color:#4a6580}
+#modal{background:rgba(3,10,20,.92)}
+#modal .box{background:var(--paper);color:#0d1b2a;background-image:linear-gradient(#0d3b660a 1px,transparent 1px),linear-gradient(90deg,#0d3b660a 1px,transparent 1px);background-size:16px 16px}
+#modal .eye,.pf h4{color:#3d6a93}
+.mbtn{background:var(--bp);color:var(--paper)}.mbtn.y{background:var(--acc);color:#0d1b2a}.mbtn.g{border-color:var(--bp);color:var(--bp)}
+.chips span{background:#e1edf8}
+.redl{border-color:#d9472a}.redl b{color:#d9472a!important}
+select.m{border-color:#9cb7cf}
+#debrief{background-color:var(--bp);background-image:linear-gradient(#5b9bd517 1px,transparent 1px),linear-gradient(90deg,#5b9bd517 1px,transparent 1px);background-size:32px 32px}
+.rc{background:var(--paper);color:#0d1b2a}
+.bc{background:var(--bp2);border:1px solid #eaf4ff44;border-left:5px solid var(--acc)}.bc.calm{border-left-color:#3ddc97}.bc small{color:var(--sub)}
+</style>
+<script src="data.js"></script>
+<script>
+{
+/* =============== STATE =============== */
+let S;
+function fresh(){return{n:4,names:['','','','','',''],maxRounds:6,players:[],round:0,world:{supply:55,climate:50,trust:50},
+  log:[],drawn:[],forecast:null,wild:null,phase:'setup',audits:0,hazDeck:shuffle([...HAZARDS]),wildDeck:shuffle([...WILDS]),
+  rollIdx:0,lastRoll:null,taken:{},misses:0,owner:0,sel:null,float:{},target:-1}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const actor=p=>ACTORS.find(a=>a.id===p.actorId);
+const P=i=>S.players[i];
+const sign=n=>(n>0?'+':'−')+Math.abs(n);
+const LABEL={cap:'Capital',inf:'Influence',rep:'Reputation',supply:'Supply',climate:'Climate',trust:'Trust'};
+function fxText(fx={},w={}){const o=[];for(const k in fx)if(fx[k])o.push(`${sign(fx[k])} ${LABEL[k]}`);for(const k in w)if(w[k])o.push(`World ${LABEL[k]} ${sign(w[k])}`);return o.join(' · ')||'no change'}
+function applyP(p,fx={}){for(const k of ['cap','inf','rep'])if(fx[k])p[k]=Math.max(0,p[k]+fx[k])}
+function applyW(fx={}){for(const k in fx)S.world[k]=clamp(S.world[k]+fx[k],0,100)}
+function log(m){S.log.unshift(m)}
+function draw(k,src){if(!S[k].length)S[k]=shuffle([...src]);return S[k].pop()}
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const die=(n,cls='')=>`<div class="die ${cls}">${Array.from({length:9},(_,i)=>`<i class="${PIPS[n].includes(i)?'p':''}"></i>`).join('')}</div>`;
+
+/* =============== MODAL & PRIVATE GATE =============== */
+function modal(html,bind){$('#mbox').innerHTML=html;$('#modal').style.display='flex';bind&&bind()}
+function close(){$('#modal').style.display='none';$('#mbox').innerHTML=''}
+function gate(name,build){
+  modal(`<div class="eye">Private</div><h2>Pass the device to ${esc(name)}</h2><p>Everyone else, please look away.</p>
+    <div class="row"><button class="mbtn y" id="gR">I'm ${esc(name)}, reveal</button></div>`,
+    ()=>{$('#gR').onclick=()=>{const b=build();modal(b.html,b.bind)}});
+}
+
+/* =============== FULL PROFILE (dealt after the dice roll) =============== */
+function profileHTML(p,secret=true){
+  const a=actor(p),o=a.objectives[p.obj],d=DEALS[a.power];
+  return `<div class="head" style="background:${a.color}">${die(a.die,'sm')}<div><div class="eye" style="color:var(--ink)">${esc(p.name)} · you rolled a ${a.die}</div><h2 style="margin:0">${esc(a.name)}</h2><div style="font-size:14px">${esc(a.kind)}. “${esc(a.tagline)}”</div></div></div>
+  <div class="pf">
+   <div>
+    <h4>Backstory</h4><p>${esc(a.story)}</p>
+    <h4>Personality</h4><p>${esc(a.persona.personality)}</p>
+    <h4>Negotiating style</h4><p>${esc(a.persona.style)}</p>
+    <h4>Motivation</h4><p>${esc(a.persona.motivation)}</p>
+    <div class="chips"><span>Capital ${a.start.cap}</span><span>Influence ${a.start.inf}</span><span>Reputation ${a.start.rep}</span><span>Income +${a.income}/round</span></div>
+   </div>
+   <div>
+    ${secret?`<div class="goal" style="background:${a.color}"><div class="lab">Your ultimate goal (secret)</div><div class="t">${esc(o.text)}</div></div>
+    <p style="margin-top:10px"><b>What winning means for you:</b> ${esc(a.winning)}</p>
+    <div class="redl"><b style="color:var(--red)">Your redline (secret)</b><br>${esc(a.redline.text)}<br><small>Breaking it costs −4 Reputation and −2 Influence, and the whole table is told.</small></div>
+    <p style="margin-top:10px"><b>Power card:</b> ${esc(d.name)}, ${esc(d.short.toLowerCase())}.</p>
+    <p><b>Opening line:</b> “${esc(a.script[0])}”</p>
+    <p><b>First move:</b> ${esc(o.tip)}</p>`:''}
+   </div>
+  </div>`;
+}
+
+/* =============== ORACLE: the AI agent ===============
+   Rule-based stand-in. To use an LLM, replace askOracle() with a call to your own
+   backend proxy, sending oracleContext(p). Never put API keys in this file. */
+function oracleContext(p){const a=actor(p);return{actor:a.name,persona:a.persona,redline:a.redline.text,objective:a.objectives[p.obj].text,
+  me:{cap:p.cap,inf:p.inf,rep:p.rep},world:{...S.world},round:S.round,maxRounds:S.maxRounds,phase:S.phase,
+  forecast:S.forecast?{hazard:S.forecast.card.title,shown:S.forecast.shown}:null,
+  others:S.players.filter(q=>q!==p).map(q=>({name:q.name,actor:actor(q).name,cap:q.cap,inf:q.inf,rep:q.rep}))}}
+function askOracle(p){
+  const c=oracleContext(p),a=actor(p),o=a.objectives[p.obj],L=[];
+  const prog=Math.round(o.progress(p,S.world,S)*100);
+  L.push(`<b>Goal check:</b> you are at <b>${prog}%</b> of your ultimate goal. ${S.round>=S.maxRounds-1?'Time is short. Act now.':''}`);
+  if(S.phase==='forecast'){const ex=a.exposure[S.forecast.card.tag],risk=S.forecast.shown/100*ex;
+    L.push(`<b>Forecast:</b> ${S.forecast.shown}% for “${esc(S.forecast.card.title)}”. Your exposure is ${Math.round(ex*100)}%. I recommend <b>${risk>.33?'HEDGE':risk>.17?'HOLD':'BET'}</b>. The model is off by up to ±15 points, and the odds get worse as Climate Resilience falls (it's at ${S.world.climate} now).`)}
+  L.push(`<b>Play:</b> ${esc(o.tip)}`);
+  const weak=c.others.slice().sort((x,y)=>x.rep-y.rep)[0],rich=c.others.slice().sort((x,y)=>y.cap-x.cap)[0];
+  if(rich)L.push(`<b>Table read:</b> ${esc(rich.name)} has the most Capital (${rich.cap}). ${esc(weak.name)} has the lowest Reputation (${weak.rep}), so they may need a deal more than you do. I can't see anyone else's redline.`);
+  L.push(`<b>Your redline:</b> ${esc(a.redline.text)}`);
+  return L;
+}
+
+/* =============== FLOW: setup → dice → profiles =============== */
+function startRolling(){
+  S.players=[];for(let i=0;i<S.n;i++)S.players.push({name:(S.names[i]||`Player ${i+1}`).trim(),actorId:null,cap:0,inf:0,rep:0,obj:rand(0,1),stance:'hold',funded:0,broke:0});
+  S.phase='roll';S.rollIdx=0;S.lastRoll=null;S.misses=0;render();
+}
+function doRoll(){
+  const btn=$('#rollBtn');if(btn)btn.disabled=true;
+  let k=0;const final=rand(1,6);
+  const t=setInterval(()=>{k++;$('#bigdie').outerHTML=die(k<12?rand(1,6):final,'tumble');
+    document.querySelector('#rollArea .die').id='bigdie';
+    if(k>=12){clearInterval(t);settle(final)}},70);
+}
+function settle(n){
+  const a=ACTORS.find(x=>x.die===n);
+  if(S.taken[a.id]!==undefined){S.misses++;S.lastRoll={n,taken:true,a}}
+  else{S.misses=0;assign(a)}
+  render();
+}
+function assign(a){const p=P(S.rollIdx);p.actorId=a.id;Object.assign(p,a.start);S.taken[a.id]=S.rollIdx;S.lastRoll={n:a.die,taken:false,a};log(`${p.name} rolled a ${a.die}: ${a.name}.`)}
+function autoAssign(){const free=ACTORS.filter(a=>S.taken[a.id]===undefined);assign(free[rand(0,free.length-1)]);S.misses=0;render()}
+function nextRoller(){S.rollIdx++;S.lastRoll=null;if(S.rollIdx>=S.n){S.phase='reveal';render();revealNext(0)}else render()}
+function revealNext(i){
+  if(i>=S.players.length){close();startRound();return}
+  gate(P(i).name,()=>({html:profileHTML(P(i))+`<div class="row" style="margin-top:16px"><button class="mbtn" id="ok">Memorised. Hide and continue</button></div>`,
+    bind:()=>{$('#ok').onclick=()=>revealNext(i+1)}}));
+}
+
+/* =============== FLOW: rounds =============== */
+function startRound(){
+  S.round++;S.float={};S.target=-1;S.sel=null;
+  if(S.round>S.maxRounds){S.phase='debrief';render();return}
+  S.players.forEach(p=>{p.cap+=actor(p).income;p.stance='hold'});
+  const card=draw('hazDeck',HAZARDS),shown=rand(4,14)*5;
+  const trueP=clamp(shown+rand(-15,15)+Math.round((50-S.world.climate)/3),5,95);
+  S.forecast={card,shown,trueP};S.wild=null;S.phase='forecast';
+  log(`Round ${S.round}: income paid. Forecast: ${card.title}.`);render();
+}
+function resolveHazard(){
+  const f=S.forecast,hit=Math.random()*100<f.trueP;S.float={};
+  S.players.forEach(p=>{if(p.stance==='hedge')p.cap=Math.max(0,p.cap-1)});
+  if(hit){applyW(f.card.world);S.players.forEach((p,i)=>{const m={hedge:.5,hold:1,bet:1.5}[p.stance];const d=Math.round(f.card.base*actor(p).exposure[f.card.tag]*m);applyP(p,{cap:-d});S.float[i]=d?`−${d}`:'0'});
+    log(`It hit: ${f.card.title}.`)}
+  else{S.players.forEach((p,i)=>{if(p.stance==='bet'){applyP(p,{cap:2});S.float[i]='+2'}});log(`It held: ${f.card.title} did not happen.`)}
+  S.drawn.push({...f.card,hit,round:S.round,kind:'Forecast'});f.hit=hit;S.phase='hazard';render();
+}
+function drawWild(){
+  const card=draw('wildDeck',WILDS),t=rand(0,S.players.length-1);S.float={};
+  applyW(card.world);S.players.forEach((p,i)=>{const d=Math.round(card.base*actor(p).exposure[card.tag]);applyP(p,{cap:-d});if(d)S.float[i]=`−${d}`});
+  S.wild={card,target:t};S.target=t;S.drawn.push({...card,hit:true,round:S.round,kind:'Wild card',who:P(t).name});
+  log(`Wild card for ${P(t).name}: ${card.title}.`);S.phase='wild';render();
+}
+function chooseWild(k){const {card,target}=S.wild,o=card.options[k],p=P(target);applyP(p,o.fx);applyW(o.world||{});
+  log(`${p.name} chose: ${o.label}.`);S.float={};S.target=-1;S.phase='negotiate';S.dealsThisRound=[];render()}
+
+/* deals: proposer = hand owner, target = clicked seat */
+function composer(type,ti){
+  const oi=S.owner,o=P(oi),t=P(ti),d=DEALS[type];
+  let dir=(type==='audit'&&actor(o).id==='ngo')||(type==='supply'&&actor(o).power!=='supply')?'ask':'offer';
+  const body=()=>{const f=dir==='offer'?o:t,to=dir==='offer'?t:o;return d.desc(esc(f.name),esc(to.name),+$('#amt').value)};
+  modal(`<div class="eye">${esc(o.name)} plays a card</div><h2>${esc(d.name)}</h2>
+   <div class="row"><label><input type="radio" name="dir" value="offer" ${dir==='offer'?'checked':''}> ${esc(o.name)} gives to ${esc(t.name)}</label>
+   <label><input type="radio" name="dir" value="ask" ${dir==='ask'?'checked':''}> ${esc(o.name)} asks ${esc(t.name)} for it</label></div>
+   <div class="row"><label>Amount <select class="m" id="amt">${[1,2,3,4,5].map(k=>`<option>${k}</option>`).join('')}</select></label></div>
+   <p id="dd" style="margin-top:12px"></p>
+   <p style="font-size:13px;color:#6b5843">Say the deal out loud first. ${esc(t.name)} will accept or decline privately.</p>
+   <div class="row"><button class="mbtn y" id="pp">Propose</button><button class="mbtn g" id="cc">Cancel</button></div>`,()=>{
+    const upd=()=>{$('#dd').innerHTML=body()};upd();
+    document.querySelectorAll('input[name=dir]').forEach(x=>x.onchange=()=>{dir=x.value;upd()});$('#amt').onchange=upd;
+    $('#cc').onclick=()=>{close();S.sel=null;render()};
+    $('#pp').onclick=()=>{const amt=+$('#amt').value;const dl=dir==='offer'?{from:oi,to:ti,type,amt}:{from:ti,to:oi,type,amt};close();propose(dl,oi)}});
+}
+function propose(d,pi){
+  const f=P(d.from),t=P(d.to),ci=pi===d.from?d.to:d.from,pr=P(pi),cp=P(ci);
+  const pay={loan:[[f,d.amt]],invest:[[f,d.amt],[t,d.amt]],supply:[[t,d.amt]],tech:[[t,d.amt]],audit:[[f,d.amt]]}[d.type];
+  for(const [w,a] of pay)if(w.cap<a){modal(`<h2>Not enough Capital</h2><p>${esc(w.name)} has ${w.cap} Capital, and this deal needs ${a}.</p><button class="mbtn" id="x">OK</button>`,()=>$('#x').onclick=close);return}
+  if(d.type==='tech'&&f.inf<2){modal(`<h2>Not enough Influence</h2><p>${esc(f.name)} needs at least 2 Influence to transfer technology.</p><button class="mbtn" id="x">OK</button>`,()=>$('#x').onclick=close);return}
+  const roleOf=i=>i===d.from?'from':'to';
+  const pB=actor(pr).redline.violates(d,roleOf(pi),cp),cB=actor(cp).redline.violates(d,roleOf(ci),pr);
+  const desc=DEALS[d.type].desc(esc(f.name),esc(t.name),d.amt);
+  const ask=()=>gate(cp.name,()=>({html:`<div class="eye">Offer to ${esc(cp.name)} from ${esc(pr.name)}</div><h2>${DEALS[d.type].name}</h2><p>${desc}</p>
+     ${cB?`<div class="warn"><b>This crosses YOUR redline.</b> ${esc(actor(cp).redline.text)} If you accept, you lose 4 Reputation and 2 Influence, and the table will be told.</div>`:''}
+     <div class="row"><button class="mbtn y" id="acc">Accept</button><button class="mbtn g" id="dec">Decline</button></div>`,
+     bind:()=>{$('#acc').onclick=()=>{close();execDeal(d,pB?pi:-1,cB?ci:-1)};$('#dec').onclick=()=>{close();log(`${cp.name} declined a ${DEALS[d.type].name.toLowerCase()}.`);S.sel=null;render()}}}));
+  if(pB)modal(`<div class="eye">Private · ${esc(pr.name)}</div><h2>You are about to cross your redline</h2><div class="warn">${esc(actor(pr).redline.text)}</div><p>If the deal goes through, you lose 4 Reputation and 2 Influence, and the table will be told.</p>
+     <div class="row"><button class="mbtn y" id="go">Propose anyway</button><button class="mbtn g" id="no">Withdraw</button></div>`,()=>{$('#go').onclick=ask;$('#no').onclick=()=>{close();S.sel=null;render()}});
+  else ask();
+}
+function execDeal(d,b1,b2){
+  const f=P(d.from),t=P(d.to),a=d.amt;
+  switch(d.type){case 'loan':f.cap-=a;t.cap+=a;f.inf+=1;f.funded++;break;
+   case 'invest':f.cap-=a;t.cap-=a;applyW({supply:a*2});f.rep++;t.rep++;f.funded++;t.funded++;break;
+   case 'supply':t.cap-=a;f.cap+=a;applyW({supply:3});t.inf+=1;break;
+   case 'tech':f.inf-=2;t.inf+=3;t.cap-=a;f.cap+=a;applyW({climate:3});break;
+   case 'audit':f.cap-=a;f.rep+=3;t.rep+=1;applyW({trust:2+a});S.audits++;break}
+  log(`Deal: ${f.name} → ${t.name}, ${DEALS[d.type].name} (${a}).`);S.dealsThisRound.push(`${f.name} → ${t.name}: ${DEALS[d.type].name} (${a})`);
+  S.float={};for(const i of [b1,b2])if(i>=0){const p=P(i);applyP(p,{rep:-4,inf:-2});p.broke++;S.float[i]='Redline!';log(`${p.name} broke one of their own principles.`)}
+  S.sel=null;render();
+}
+
+/* =============== RENDER =============== */
+function seatPos(i,n){const a=(n===2?[150,30]:Array.from({length:n},(_,k)=>170-k*160/(n-1)))[i]*Math.PI/180;return[640+525*Math.cos(a),366-262*Math.sin(a)]}
+function render(){
+  $('#sub').textContent=S.round&&S.phase!=='debrief'?`Round ${S.round} of ${S.maxRounds}`:'A supply-chain strategy game';
+  const ph=['forecast','hazard','wild','negotiate'];
+  $('#phases').innerHTML=['Forecast','Hazard','Wild card','Negotiate'].map((t,i)=>`<span class="${S.phase===ph[i]?'on':''}">${i+1} · ${t}</span>`).join('');
+  $('#log').innerHTML=S.log.slice(0,9).map(l=>`<div>${esc(l)}</div>`).join('');
+  renderMap();renderSeats();renderCenter();renderPanel();renderHand();renderOverlay();
+  $('#debrief').style.display=S.phase==='debrief'?'block':'none';if(S.phase==='debrief')renderDebrief();
+}
+const LAND=[[150,105,105,55],[105,62,70,32],[205,165,45,38],[222,212,18,22],[300,42,32,20],[252,292,46,72],[238,235,34,28],[405,95,42,28],[440,70,30,22],[420,245,56,76],[402,178,64,34],[585,105,140,58],[650,168,58,38],[560,182,30,30],[700,235,42,14],[728,312,50,28],[760,70,40,25]];
+const DOTS=(()=>{let o='';for(let y=14;y<392;y+=11)for(let x=10;x<834;x+=11){if(LAND.some(([cx,cy,rx,ry])=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1))o+=`<circle cx="${x}" cy="${y}" r="3.1"/>`}return o})();
+function renderMap(){
+  const f=S.forecast&&S.phase!=='setup'&&S.phase!=='roll'?S.forecast.card:null;
+  $('#map').innerHTML=`<g class="dots">${DOTS}</g>
+   ${f?`<circle class="pulse" cx="${f.mx}" cy="${f.my}" r="26" fill="none" stroke="#ff7a59" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${f.mx}" cy="${f.my}" r="44" fill="none" stroke="#ff7a5966" stroke-width="1"/><line x1="${f.mx-56}" y1="${f.my}" x2="${f.mx+56}" y2="${f.my}" stroke="#ff7a5999" stroke-width="1"/><line x1="${f.mx}" y1="${f.my-56}" x2="${f.mx}" y2="${f.my+56}" stroke="#ff7a5999" stroke-width="1"/><circle cx="${f.mx}" cy="${f.my}" r="6" fill="#ff7a59"/><text x="${f.mx-14}" y="${f.my-36}" fill="#eaf4ff" stroke="#0d3b66" stroke-width="4" paint-order="stroke" font-size="13" font-weight="600">${esc(f.region)}</text>`:''}`;
+}
+function renderSeats(){
+  const ps=S.players.filter(p=>p.actorId);
+  if(S.phase==='setup'||S.phase==='roll'){$('#seats').innerHTML='';return}
+  const n=S.players.length,pick=S.phase==='negotiate'&&S.sel;
+  $('#seats').innerHTML=S.players.map((p,i)=>{const a=actor(p),[x,y]=seatPos(i,n);
+    const cls=[i===S.target?'target':'',i===S.owner&&S.phase==='negotiate'?'owner':'',pick&&i!==S.owner?'pick':''].join(' ');
+    const fl=S.float[i];
+    return `<div class="seat ${cls}" data-i="${i}" style="left:${x}px;top:${y}px">
+     <div class="plate">${fl?`<span class="float ${fl.startsWith('+')?'good':''}">${esc(fl)}</span>`:''}<b><i style="background:${a.color}"></i>${esc(p.name)}</b>${esc(a.name)}
+     <div class="r"><span data-k="Cap">${p.cap}</span><span data-k="Inf">${p.inf}</span><span data-k="Rep" class="${p.rep<8?'low':''}">${p.rep}</span></div></div>
+     ${S.phase==='forecast'?`<span class="chip">${p.stance==='hedge'?'Hedging':p.stance==='bet'?'Betting':'Holding'}</span>`:`<div class="backs">${'<i></i>'.repeat(4)}</div>`}</div>`}).join('');
+  if(pick)document.querySelectorAll('.seat.pick').forEach(s=>s.onclick=()=>composer(S.sel,+s.dataset.i));
+}
+function renderCenter(){
+  if(S.phase==='setup'||S.phase==='roll'||S.phase==='reveal'){$('#center').innerHTML=`<div class="deck" style="left:570px;top:250px"><span>Risk<br>High Tech</span></div>`;return}
+  const w=S.world,tk=(l,v)=>`<div class="tok ${v<35?'lo':v>=60?'hi':''}"><span>${l}</span><b>${v}</b></div>`;
+  let card='';const f=S.forecast;
+  if(S.phase==='forecast'||S.phase==='hazard'){
+    card=`<div class="card"><div class="art">${icon(f.card.icon,'#eaf4ff')}</div><div class="k">Forecast · model error ±15</div><div class="p">${f.shown}%</div><h3>${esc(f.card.title)}</h3><div class="s">${esc(f.card.region)} · ${f.card.tag} risk</div>
+      ${S.phase==='hazard'?`<div class="banner ${f.hit?'hit':'calm'}">${f.hit?'It hit':'It held'}</div><div class="s" style="position:absolute;bottom:12px;left:14px;right:14px">The true odds were <b>${f.trueP}%</b>.${f.hit?' '+fxText({},f.card.world):''}</div>`:''}</div>`;
+  } else if(S.phase==='wild'){const c=S.wild.card;
+    card=`<div class="card wild"><div class="art">${icon(c.icon,'#ff9a80')}</div><div class="k">Wild card · ${esc(P(S.wild.target).name)}</div><h3>${esc(c.title)}</h3><div class="s" style="font-size:13px;color:#4a3a2a">${esc(c.text)}</div><div class="s">${fxText({},c.world)}</div></div>`;
+  } else if(S.phase==='negotiate'){
+    card=`<div class="card neg"><div class="art">${icon('chain','#7ef0c0')}</div><div class="k" style="color:#8a6d1a">Negotiation</div><h3>Play a card from your hand onto a seat</h3>
+      <div class="s" style="font-size:13px">${(S.dealsThisRound||[]).length?S.dealsThisRound.map(esc).join('<br>'):'No deals yet this round. Talk first, then play your card.'}</div></div>`;
+  }
+  $('#center').innerHTML=`<div class="tokens">${tk('Supply',w.supply)}${tk('Climate',w.climate)}${tk('Trust',w.trust)}<div class="tok"><span>Audits</span><b>${S.audits}</b></div></div>${card}<div class="deck"><span>Wild cards<br>${S.wildDeck.length} left</span></div>`;
+}
+function renderPanel(){
+  const pn=$('#panel');const oracle=`<button class="go alt" id="orc">Ask ORACLE (private)</button>`;
+  if(S.phase==='forecast'){
+    pn.innerHTML=`<div class="pbox"><h4>Will you take the risk?</h4><p>Say your stance out loud, then set it here.</p>
+     ${S.players.map((p,i)=>`<div class="st"><span>${esc(p.name)}</span>${['hedge','hold','bet'].map(s=>`<button data-i="${i}" data-s="${s}" class="${p.stance===s?'on':''}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`).join('')}
+     <p style="margin-top:6px">Hedge: −1 Capital, half damage · Bet: +2 if calm, 1.5× damage</p>
+     <button class="go" id="act">Lock stances and roll</button>${oracle}</div>`;
+    pn.querySelectorAll('.st button').forEach(b=>b.onclick=()=>{P(+b.dataset.i).stance=b.dataset.s;render()});
+    $('#act').onclick=resolveHazard;
+  } else if(S.phase==='hazard'){
+    pn.innerHTML=`<div class="pbox"><h4>${S.forecast.hit?'The hazard hit':'The hazard held'}</h4><p>${S.forecast.hit?'Damage depended on each player’s exposure and stance.':'Players who bet collected +2. Players who hedged paid for insurance they didn’t need.'}</p><button class="go" id="act">Draw a wild card</button>${oracle}</div>`;
+    $('#act').onclick=drawWild;
+  } else if(S.phase==='wild'){
+    const c=S.wild.card,p=P(S.wild.target);
+    pn.innerHTML=`<div class="pbox"><h4>${esc(p.name)} must react now</h4><p>Others can lobby out loud. Save the analysis for the debrief.</p>
+     ${c.options.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o.label)}<small>${fxText(o.fx,o.world)}</small></button>`).join('')}</div>`;
+    pn.querySelectorAll('.opt').forEach(b=>b.onclick=()=>chooseWild(+b.dataset.k));
+  } else if(S.phase==='negotiate'){
+    pn.innerHTML=`<div class="pbox"><h4>Negotiation</h4><p>Choose whose hand is in play, pick a card, then click another player's seat. Pass the device as you go.</p>
+     <button class="go" id="act">${S.round>=S.maxRounds?'End game and debrief':'End round'}</button>${oracle}</div>`;
+    $('#act').onclick=startRound;
+  } else pn.innerHTML='';
+  const o=$('#orc');if(o)o.onclick=()=>modal(`<div class="eye">ORACLE · AI advisor</div><h2>Who is asking?</h2><p>ORACLE knows your goal and redline, but nobody else's.</p>
+    <div class="row"><select class="m" id="op">${S.players.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select><button class="mbtn y" id="oa">Ask privately</button><button class="mbtn g" id="oc">Cancel</button></div>`,()=>{
+    $('#oc').onclick=close;$('#oa').onclick=()=>{const p=P(+$('#op').value);gate(p.name,()=>({html:`<div class="eye">ORACLE → ${esc(p.name)}</div><h2>Advisory</h2>${askOracle(p).map(l=>`<p class="oracle-l">${l}</p>`).join('')}<p style="font-size:12px;color:#6b5843">ORACLE follows fixed rules. It can be wrong, and you make the call.</p><div class="row"><button class="mbtn" id="x">Close</button><button class="mbtn g" id="pf">See my full profile</button></div>`,
+      bind:()=>{$('#x').onclick=close;$('#pf').onclick=()=>modal(profileHTML(p)+`<div class="row"><button class="mbtn" id="x2">Hide</button></div>`,()=>$('#x2').onclick=close)}}))}});
+}
+function renderHand(){
+  const h=$('#hand');
+  if(!['forecast','hazard','wild','negotiate'].includes(S.phase)){h.innerHTML='';return}
+  const on=S.phase==='negotiate',o=P(S.owner),pw=actor(o).power,keys=Object.keys(DEALS);
+  h.className=on?'on':'off';
+  h.innerHTML=`<div class="hlabel">${on?'Hand in play:':'Hand (playable during negotiation):'} <select id="own">${S.players.map((p,i)=>`<option value="${i}" ${i===S.owner?'selected':''}>${esc(p.name)} · ${esc(actor(p).short)}</option>`).join('')}</select></div>
+   ${keys.map((k,i)=>{const d=DEALS[k],rot=(i-2)*7,lift=k===pw?-22:0;
+     return `<button class="h ${S.sel===k?'sel':''}" data-k="${k}" style="left:${40+i*136}px;--dc:${d.color};transform:translateY(${lift+Math.abs(i-2)*8}px) rotate(${rot}deg)" ${on?'':'tabindex="-1"'}><b>${d.name}</b><span>${d.short}</span>${k===pw?'<em>Power card</em>':''}</button>`}).join('')}`;
+  $('#own').onchange=e=>{S.owner=+e.target.value;S.sel=null;render()};
+  if(on)h.querySelectorAll('.h').forEach(b=>b.onclick=()=>{S.sel=S.sel===b.dataset.k?null:b.dataset.k;render()});
+}
+function renderOverlay(){
+  const ov=$('#overlay');
+  if(S.phase==='setup'){
+    ov.innerHTML=`<div class="ov"><h2>Who's at the table?</h2><p>Each player rolls a die to find out which world actor they'll play. Then they privately receive their full profile and their secret ultimate goal.</p>
+     <div class="row seg">Players ${[2,3,4,5,6].map(k=>`<button data-n="${k}" class="${S.n===k?'on':''}">${k}</button>`).join('')}</div>
+     <div class="row" style="gap:8px">${Array.from({length:S.n},(_,i)=>`<input id="nm${i}" placeholder="Player ${i+1}" value="${esc(S.names[i])}" maxlength="14">`).join('')}</div>
+     <div class="row seg">Rounds ${[4,6,8].map(k=>`<button data-r="${k}" class="${S.maxRounds===k?'on':''}">${k}</button>`).join('')}</div>
+     <div class="legend">${ACTORS.map(a=>`<div class="lg">${die(a.die,'sm')}<div><b>${esc(a.name)}</b>${esc(a.kind)}</div></div>`).join('')}</div>
+     <div class="row" style="margin-top:16px"><button class="big" id="startBtn">Roll for characters</button><a class="big ghost" href="characters.html" style="text-decoration:none">Read the profiles</a></div></div>`;
+    const keep=()=>{for(let i=0;i<S.n;i++)S.names[i]=$('#nm'+i).value};
+    ov.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{keep();S.n=+b.dataset.n;render()});
+    ov.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{keep();S.maxRounds=+b.dataset.r;render()});
+    $('#startBtn').onclick=()=>{keep();startRolling()};
+  } else if(S.phase==='roll'){
+    const p=P(S.rollIdx),lr=S.lastRoll;
+    ov.innerHTML=`<div class="ov"><h2>${esc(p.name)}, roll for your character</h2><p>Player ${S.rollIdx+1} of ${S.n}. If you land on a character someone already has, roll again.</p>
+     <div class="rollrow" id="rollArea">${die(lr?lr.n:rand(1,6))}
+      ${lr?lr.taken?`<div class="mini" style="background:#3a2a1f;color:var(--cream)"><small style="color:var(--dim)">Already taken</small><b>${esc(lr.a.name)}</b><small style="color:var(--dim)">belongs to ${esc(P(S.taken[lr.a.id]).name)}. Roll again.</small></div>`
+        :`<div class="mini" style="border-top:8px solid ${lr.a.color}"><small>You rolled a ${lr.n}</small><b>${esc(lr.a.name)}</b><small>${esc(lr.a.kind)}</small><small style="margin-top:6px;font-style:italic">“${esc(lr.a.tagline)}”</small></div>`
+       :`<div class="mini" style="background:#ffffff10;color:var(--dim)">Every face is a different world actor. Your full profile and secret goal come next.</div>`}</div>
+     <div class="row" style="margin-top:18px">${!lr||lr.taken?`<button class="big" id="rollBtn">Roll the die</button>${S.misses>=2?'<button class="big ghost" id="autoBtn">Give me a free character</button>':''}`
+       :`<button class="big" id="nextBtn">${S.rollIdx+1<S.n?'Next player':'Reveal secret profiles'}</button>`}</div>
+     <div class="legend">${ACTORS.map(a=>{const t=S.taken[a.id];return `<div class="lg ${t!==undefined?'taken':''}">${die(a.die,'sm')}<div><b>${esc(a.name)}</b>${t!==undefined?'Taken by '+esc(P(t).name):'Free'}</div></div>`}).join('')}</div></div>`;
+    ov.querySelector('.rollrow .die').id='bigdie';
+    if($('#rollBtn'))$('#rollBtn').onclick=doRoll;if($('#autoBtn'))$('#autoBtn').onclick=autoAssign;if($('#nextBtn'))$('#nextBtn').onclick=nextRoller;
+  } else ov.innerHTML='';
+}
+function renderDebrief(){
+  const rows=S.players.map(p=>{const a=actor(p),o=a.objectives[p.obj];return{p,a,o,win:o.test(p,S.world,S),prog:Math.round(o.progress(p,S.world,S)*100)}}).sort((x,y)=>(y.win-x.win)||(y.prog-x.prog));
+  const winners=rows.filter(x=>x.win);
+  $('#dbw').innerHTML=`<p style="color:var(--dim);margin:0">Debrief · after ${S.maxRounds} rounds</p><h1>${winners.length?esc(winners.map(x=>x.p.name).join(' and '))+(winners.length>1?' won.':' won.'):'Nobody reached their goal.'}</h1>
+   <p style="color:#e5dccb;max-width:720px">Every character defined winning differently. Here are the secret goals. Final world: Supply ${S.world.supply} · Climate ${S.world.climate} · Trust ${S.world.trust} · Audits ${S.audits}.</p>
+   <div class="res">${rows.map(x=>`<div class="rc" style="--c:${x.a.color}"><div style="display:flex;gap:10px;align-items:center">${die(x.a.die,'sm')}<div><b>${esc(x.p.name)}</b><br><small>${esc(x.a.name)}</small></div></div>
+     <div class="v ${x.win?'w':'l'}">${x.win?'Goal reached':'Goal missed'}</div><div style="font-size:14px">${esc(x.o.text)}</div><div class="bar"><i style="width:${x.prog}%"></i></div>
+     <small>${x.prog}% · Capital ${x.p.cap} · Influence ${x.p.inf} · Reputation ${x.p.rep} · Redlines broken ${x.p.broke}</small></div>`).join('')}</div>
+   <h2>This already happened</h2><div class="bs">${S.drawn.map(c=>`<div class="bc ${c.hit?'':'calm'}"><small>Round ${c.round} · ${c.kind}${c.who?' · '+esc(c.who):''}${c.hit?'':' · did not hit'}</small><h3>${esc(c.title)}</h3><p>${esc(c.backstory)}</p></div>`).join('')}</div>
+   <h2>Debrief questions</h2><ol>${DEBRIEF_QS.map(q=>`<li>${esc(q)}</li>`).join('')}</ol>
+   <div class="row" style="margin-top:20px"><button class="big" id="again">New game</button><a class="big ghost" href="characters.html" style="text-decoration:none">Character profiles</a></div>`;
+  $('#again').onclick=()=>{S=fresh();render()};
+}
+
+/* =============== RULES =============== */
+$('#rulesBtn').onclick=()=>modal(`<h2>How to play</h2>
+ <p><b>Start.</b> 2–6 players share one screen. Each player rolls a die: faces 1–6 are the six world actors. Each player then privately reads their full profile, their secret ultimate goal and their redline.</p>
+ <p><b>Each round.</b> 1) <b>Forecast:</b> a risk card is dealt. Choose Hedge, Hold or Bet. The stated odds are off by up to ±15 points and get worse as Climate Resilience falls. 2) <b>Hazard:</b> the dice decide. 3) <b>Wild card:</b> a shock hits one random player, who reacts on the spot. 4) <b>Negotiate:</b> play deal cards from your hand onto other players' seats.</p>
+ <p><b>Redlines.</b> You can break your own redline, but it costs −4 Reputation and −2 Influence, and the table is told.</p>
+ <p><b>ORACLE.</b> A private AI advisor. Argue with it.</p>
+ <p><b>Winning.</b> You win by reaching <i>your own</i> ultimate goal, so several players, or nobody, can win. The debrief reveals every goal and the real event behind every card.</p>
+ <div class="row"><button class="mbtn" id="x">Got it</button></div>`,()=>$('#x').onclick=close);
+
+/* =============== FIT & BOOT =============== */
+function fit(){const st=$('#stage'),s=Math.min(innerWidth/1280,innerHeight/800);st.style.transform=`scale(${s})`;st.style.left=(innerWidth-1280*s)/2+'px';st.style.top=(innerHeight-800*s)/2+'px'}
+addEventListener('resize',fit);fit();
+S=fresh();render();
+window.__S=()=>S;
+}
+</script>
+</body>
+</html>

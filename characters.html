@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character profiles · RISK: High Tech</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the game's rulebook and character deck, laid out on the same table.
+   IDEA: each character is an oversized playing card you can study before the dice decide.
+   PICTURE: a fanned row of six cards in the header, one per die face.
+   COLOUR and TYPE: walnut, felt green, cream cards, each character's signal colour. Inter.
+   LAYOUT: header fan → die-face index → six full profile cards → variant NGO deck → back to the table. */
+:root{--wood:#160f09;--felt:#1d4a3d;--cream:#f4ead8;--ink:#2a1d12;--dim:#c9b99c;--red:#c0392b;--yel:#ffd84d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--wood);color:var(--cream);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.05;text-wrap:balance}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+a{color:var(--yel)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.die{width:40px;height:40px;background:#fbf6ec;border-radius:9px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:6px;box-shadow:inset 0 -3px 0 #d9ccb2;flex:none}
+.die i{border-radius:50%;width:76%;aspect-ratio:1;place-self:center}.die i.p{background:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:radial-gradient(ellipse at 50% 120%,#215040,#11302a 45%,var(--wood) 80%);overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top b{font-size:20px;font-weight:900}
+.back{background:var(--yel);color:var(--ink);border-radius:24px;padding:10px 20px;font-weight:800;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.hero h1{font-size:clamp(40px,6vw,64px);font-weight:900;margin-top:clamp(24px,4vw,48px);max-width:14ch}
+.hero p{max-width:620px;color:#e5dccb;font-size:17px;margin:14px 0 0}
+.fan{position:relative;height:260px;margin-top:28px}
+.fc{position:absolute;left:50%;bottom:0;width:150px;height:214px;border-radius:14px;background:var(--cream);color:var(--ink);padding:12px;box-shadow:0 14px 28px #000a;border-top:10px solid var(--c);text-decoration:none;transform-origin:50% 160%;transition:transform .25s}
+.fc b{display:block;font-size:16px;line-height:1.15;margin-top:10px}.fc small{display:block;font-size:12px;color:#6b5843;margin-top:4px}
+.fc:hover{z-index:2}
+@media(max-width:700px){.fan{height:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fc{position:static;width:auto;height:auto;transform:none!important}}
+</style>
+<header class="band hero"><div class="wrap">
+  <div class="top"><b>RISK: High Tech</b><a class="back" href="index.html">Back to the game</a></div>
+  <h1>Six characters. One roll of the die.</h1>
+  <p>At the start of every game, each player rolls a die, and the face decides who they play. Study the deck so you're ready for any of them. Goals and redlines are blurred here, just like at the table. Click to declassify.</p>
+  <nav class="fan" id="fan" aria-label="Jump to a character"></nav>
+</div></header>
+
+<style>
+.prof{background:var(--wood)}
+.pc{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0;background:var(--cream);color:var(--ink);border-radius:22px;overflow:hidden;box-shadow:0 20px 50px #000a;margin-bottom:28px}
+@media(max-width:860px){.pc{grid-template-columns:1fr}}
+.side{background:var(--c);padding:26px;display:flex;flex-direction:column;gap:14px}
+.side .face{display:flex;align-items:center;gap:12px;font-weight:700;font-size:14px}
+.side h2{font-size:clamp(30px,3.4vw,40px);font-weight:900}
+.side .kind{font-size:15px;font-weight:600}
+.side q{font-size:18px;font-style:italic;quotes:"\201C" "\201D"}
+.meter{font-size:13px;font-weight:600}
+.meter .bar{height:9px;background:#0000002a;border-radius:5px;overflow:hidden;margin-top:3px}
+.meter .bar i{display:block;height:100%;background:var(--ink)}
+.meter .l{display:flex;justify-content:space-between}
+.side h4{margin:6px 0 0;font-size:13px}
+.main{padding:26px 28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 26px}
+@media(max-width:700px){.main{grid-template-columns:1fr}}
+.main h3{font-size:14px;color:#8a6d4a;margin-bottom:4px;font-weight:700}
+.main p{margin:0}
+.main ul{margin:0;padding-left:18px}.main li{margin-bottom:3px}
+.full{grid-column:1/-1}
+.sec{position:relative;border-radius:12px;padding:12px 14px;background:#fff;border:2px dashed #cdbb96}
+.sec .t{transition:filter .35s}
+.sec.hid .t{filter:blur(7px);user-select:none}
+.sec button{position:absolute;inset:0;width:100%;border:0;background:transparent;font-weight:800;color:var(--ink)}
+.sec:not(.hid) button{display:none}
+.sec.rl{border-color:var(--red)}
+.pwr{display:inline-block;border-radius:10px;padding:8px 12px;font-weight:800;border:2px solid var(--ink)}
+.script p{font-size:17px;font-weight:700;line-height:1.3;margin-bottom:8px}
+.script small{display:block;font-size:12px;color:#8a6d4a;font-weight:700}
+</style>
+<section class="band prof"><div class="wrap" id="profiles"></div></section>
+
+<style>
+.var{background:radial-gradient(ellipse at 50% 0,#215040,#11302a 70%)}
+.var h2{font-size:clamp(30px,4vw,44px);font-weight:900}
+.var>.wrap>p{color:#e5dccb;max-width:680px}
+.vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:22px}
+.vc{background:var(--cream);color:var(--ink);border-radius:16px;padding:16px;border-top:10px solid var(--c);font-size:14px}
+.vc b{font-size:19px;display:block;line-height:1.1}
+.vc .ty{color:#6b5843;font-size:13px;margin:4px 0 8px}
+.vc p{margin:0 0 7px}
+.vc .tn{display:inline-block;background:#efe4cc;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700}
+.foot{text-align:center;color:var(--dim);font-size:14px}
+</style>
+<section class="band var"><div class="wrap">
+  <h2>Variant deck: other NGOs</h2>
+  <p>Want a different watchdog in Lumen Watch's seat? These five are ready to be added to the deck (planned for version 2). All are fictional, each based on a real type of organisation.</p>
+  <div class="vg" id="variants"></div>
+</div></section>
+<footer class="band foot"><div class="wrap">All characters are fictional. Real-world equivalents are named only to show the type of organisation. <a href="index.html">Back to the game</a></div></footer>
+
+
+<style id="theme-blueprint">
+:root{--bp:#04111f;--bp2:#06172a;--line:#eaf4ff;--sub:#9cc3e6;--acc:#ff7a59;--paper:#f6fbff}
+body{background-color:var(--bp);background-image:linear-gradient(#5b9bd517 1px,transparent 1px),linear-gradient(90deg,#5b9bd517 1px,transparent 1px),linear-gradient(#5b9bd509 1px,transparent 1px),linear-gradient(90deg,#5b9bd509 1px,transparent 1px);background-size:80px 80px,80px 80px,16px 16px,16px 16px;color:var(--line)}
+a{color:var(--acc)}
+.hero{background:radial-gradient(ellipse at 50% 120%,#0a2645,transparent 70%)}
+.hero p{color:var(--sub)}
+.back{background:var(--acc);color:#0d1b2a}
+.fc{background:var(--paper);color:#0d1b2a;border:1.5px solid var(--bp);border-top:12px solid var(--c);box-shadow:0 0 0 3px var(--paper),0 0 0 4.5px #eaf4ff99,0 14px 28px #0009}
+.fc small{color:#4a6580}
+.prof{background:transparent}
+.pc{background:var(--paper);color:#0d1b2a;box-shadow:0 0 0 6px var(--bp),0 0 0 7.5px #eaf4ff77,0 20px 50px #0009;background-image:linear-gradient(#0d3b660a 1px,transparent 1px),linear-gradient(90deg,#0d3b660a 1px,transparent 1px);background-size:16px 16px}
+.main h3,.script small{color:#3d6a93}
+.sec{background:#fff;border-color:#9cb7cf}.sec.rl{border-color:#d9472a}
+.var{background:transparent}
+.var>.wrap>p{color:var(--sub)}
+.vc{background:var(--paper);color:#0d1b2a}.vc .ty{color:#4a6580}.vc .tn{background:#e1edf8}
+.foot{color:var(--sub)}
+.die{background:var(--paper);box-shadow:inset 0 -3px 0 #c7dbee,0 0 0 1.5px var(--bp)}.die i.p{background:var(--bp)}
+</style>
+<script src="data.js"></script>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const die=n=>`<div class="die">${Array.from({length:9},(_,i)=>`<i class="${PIPS[n].includes(i)?'p':''}"></i>`).join('')}</div>`;
+
+document.getElementById('fan').innerHTML=ACTORS.map((a,i)=>{const rot=(i-2.5)*9,dx=(i-2.5)*120;
+  return `<a class="fc" href="#${a.id}" style="--c:${a.color};transform:translateX(calc(-50% + ${dx}px)) rotate(${rot}deg)">${die(a.die)}<b>${esc(a.name)}</b><small>${esc(a.kind)}</small></a>`}).join('');
+
+const meter=(l,v,max)=>`<div class="meter"><div class="l"><span>${l}</span><span>${v}</span></div><div class="bar"><i style="width:${Math.min(100,v/max*100)}%"></i></div></div>`;
+document.getElementById('profiles').innerHTML=ACTORS.map(a=>`
+ <article class="pc" id="${a.id}" style="--c:${a.color}">
+  <div class="side">
+   <div class="face">${die(a.die)} Roll a ${a.die}</div>
+   <h2>${esc(a.name)}</h2><div class="kind">${esc(a.kind)}</div><q>${esc(a.tagline)}</q>
+   <div>${meter('Capital',a.start.cap,30)}${meter('Influence',a.start.inf,30)}${meter('Reputation',a.start.rep,30)}</div>
+   <div class="meter">Income: +${a.income} Capital a round</div>
+   <h4>Exposure to shocks</h4>
+   <div>${Object.entries(a.exposure).map(([k,v])=>meter(k[0].toUpperCase()+k.slice(1),Math.round(v*100)+'%',1).replace(/width:[^%]*%/,`width:${v*100}%`)).join('')}</div>
+  </div>
+  <div class="main">
+   <div class="full"><h3>Backstory</h3><p>${esc(a.story)}</p></div>
+   <div><h3>Personality</h3><p>${esc(a.persona.personality)}</p></div>
+   <div><h3>Negotiating style</h3><p>${esc(a.persona.style)}</p></div>
+   <div><h3>Motivation</h3><p>${esc(a.persona.motivation)}</p></div>
+   <div><h3>What winning means</h3><p>${esc(a.winning)}</p></div>
+   <div><h3>Strengths</h3><ul>${a.strengths.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>
+   <div><h3>Weaknesses</h3><ul>${a.weak.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>
+   <div class="full"><h3>Ultimate goal: one is dealt to you secretly</h3>
+    <div style="display:grid;gap:8px">${a.objectives.map((o,k)=>`<div class="sec hid"><div class="t"><b>${k?'B':'A'}.</b> ${esc(o.text)}<br><small>${esc(o.tip)}</small></div><button type="button">Declassify goal ${k?'B':'A'}</button></div>`).join('')}</div></div>
+   <div><h3>Redline</h3><div class="sec rl hid"><div class="t">${esc(a.redline.text)}<br><small>Breaking it costs −4 Reputation and −2 Influence, and the table is told.</small></div><button type="button">Reveal the redline</button></div></div>
+   <div><h3>Power card</h3><span class="pwr" style="background:${DEALS[a.power].color}">${esc(DEALS[a.power].name)}</span><p style="margin-top:6px;font-size:14px">${esc(DEALS[a.power].short)}. It's raised in your hand during negotiation.</p></div>
+   <div class="full script"><h3>Negotiation script</h3>
+    <p><small>Opening</small>“${esc(a.script[0])}”</p><p><small>Fallback</small>“${esc(a.script[1])}”</p><p><small>Walk away</small>“${esc(a.script[2])}”</p></div>
+  </div>
+ </article>`).join('');
+document.querySelectorAll('.sec button').forEach(b=>b.addEventListener('click',()=>b.parentElement.classList.remove('hid')));
+
+document.getElementById('variants').innerHTML=NGO_VARIANTS.map(v=>`<div class="vc" style="--c:${v.k}"><b>${esc(v.name)}</b><div class="ty">${esc(v.type)} · based on ${esc(v.analog)}</div>
+ <p><i>“${esc(v.tag)}”</i></p><p><b style="display:inline;font-size:14px">Style:</b> ${esc(v.style)}</p><p><b style="display:inline;font-size:14px">Winning:</b> ${esc(v.winning)}</p>
+ <p><b style="display:inline;font-size:14px">Redline:</b> ${esc(v.redline)}</p><p><b style="display:inline;font-size:14px">Goals:</b> ${esc(v.objA)} / ${esc(v.objB)}</p>
+ <p><b style="display:inline;font-size:14px">Ability:</b> ${esc(v.ability)}</p><p style="font-size:13px;color:#6b5843">Start: Capital ${v.stats[0]} · Influence ${v.stats[1]} · Reputation ${v.stats[2]}</p><span class="tn">${esc(v.tension)}</span></div>`).join('');
+}
+</script>
+</body>
+</html>
